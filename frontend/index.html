@@ -1,0 +1,322 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#123d2c">
+    <title>CodeFlow | Assembly Translator</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+</head>
+<body>
+
+<div class="app-shell">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">&lt;/&gt;</div>
+            <div>
+                <h2>CodeFlow<span>.</span></h2>
+                <p>COMPILER STUDIO</p>
+            </div>
+        </div>
+
+        <div class="workspace-label">WORKSPACE</div>
+
+        <nav class="navigation">
+            <button class="nav-item active" data-section="editor">
+                <span>⌘</span> Code Editor
+            </button>
+            <button class="nav-item" data-section="tokens">
+                <span>▦</span> Lexical Analysis
+            </button>
+            <button class="nav-item" data-section="syntax">
+                <span>◇</span> Syntax Analysis
+            </button>
+            <button class="nav-item" data-section="tac">
+                <span>≡</span> Three Address Code
+            </button>
+            <button class="nav-item" data-section="output">
+                <span>⟶</span> High-Level Output
+            </button>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <div class="engine-card">
+                <div class="engine-heading">
+                    <span class="status-dot"></span>
+                    Compiler Engine
+                </div>
+                <p id="engineStatus">C++ engine not connected</p>
+                <span class="engine-version">GCC 16.1 · UCRT64</span>
+            </div>
+
+            <div class="sidebar-footer">
+                <div class="footer-logo">CF</div>
+                <div>
+                    <strong>CodeFlow Studio</strong>
+                    <p>Compiler Construction Project</p>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+        <header class="topbar">
+            <div class="breadcrumb">
+                <span>Workspace</span>
+                <span class="breadcrumb-separator">/</span>
+                <strong>Assembly Translator</strong>
+            </div>
+
+            <div class="topbar-right">
+                <span class="project-badge">
+                    <span class="status-dot"></span>
+                    Development
+                </span>
+                <div class="avatar">CF</div>
+            </div>
+        </header>
+
+        <section class="page-content">
+
+            <div class="welcome-section">
+                <div>
+                    <div class="eyebrow">
+                        <span class="eyebrow-line"></span>
+                        COMPILER CONSTRUCTION
+                    </div>
+                    <h1>Assembly to <span>High-Level</span> Translator</h1>
+                    <p class="welcome-description">
+                        Transform low-level assembly instructions into readable
+                        high-level code through compiler analysis phases.
+                    </p>
+                </div>
+
+                <div class="version-card">
+                    <span>PROJECT VERSION</span>
+                    <strong>v1.0.0</strong>
+                    <small>Development Build</small>
+                </div>
+            </div>
+
+            <!-- PIPELINE -->
+            <section class="pipeline-section">
+                <div class="section-heading">
+                    <div>
+                        <h3>Compiler Pipeline</h3>
+                        <p>Four phases of translation</p>
+                    </div>
+                    <span class="pipeline-status">AWAITING INPUT</span>
+                </div>
+
+                <div class="pipeline">
+                    <div class="pipeline-step">
+                        <div class="pipeline-icon">01</div>
+                        <div>
+                            <strong>Lexer</strong>
+                            <small>Tokenization</small>
+                        </div>
+                    </div>
+                    <div class="pipeline-arrow">→</div>
+                    <div class="pipeline-step">
+                        <div class="pipeline-icon">02</div>
+                        <div>
+                            <strong>Parser</strong>
+                            <small>Validation</small>
+                        </div>
+                    </div>
+                    <div class="pipeline-arrow">→</div>
+                    <div class="pipeline-step">
+                        <div class="pipeline-icon">03</div>
+                        <div>
+                            <strong>TAC</strong>
+                            <small>Intermediate Code</small>
+                        </div>
+                    </div>
+                    <div class="pipeline-arrow">→</div>
+                    <div class="pipeline-step">
+                        <div class="pipeline-icon">04</div>
+                        <div>
+                            <strong>Generator</strong>
+                            <small>High-Level Code</small>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- EDITOR AREA -->
+            <section class="editor-section" id="editorSection">
+
+                <div class="section-heading editor-heading">
+                    <div>
+                        <h3>Code Workspace</h3>
+                        <p>Write or load your assembly program</p>
+                    </div>
+
+                    <div class="editor-actions">
+                        <button class="btn btn-light" id="clearBtn">
+                            Clear
+                        </button>
+                        <button class="btn btn-outline" id="sampleBtn">
+                            Load Example
+                        </button>
+                        <button class="btn btn-primary" id="translateBtn"></button>
+                            <span>▶</span> Translate Code
+                        </button>
+                    </div>
+                </div>
+
+                <div class="workspace-grid">
+
+                    <div class="editor-card">
+                        <div class="panel-header">
+                            <div class="file-tab">
+                                <span class="file-icon">▤</span>
+                                <span id="fileName">program.asm</span>
+                                <span class="file-indicator"></span>
+                            </div>
+                            <span class="language-label">ASSEMBLY</span>
+                        </div>
+
+                        <div class="editor-body">
+                            <div class="line-numbers" id="lineNumbers">1</div>
+                            <textarea
+                                id="codeEditor"
+                                spellcheck="false"
+                                autocapitalize="off"
+                                autocomplete="off"
+                                placeholder="; Enter your assembly code here...&#10;&#10;MOV AX, 5&#10;MOV BX, 10&#10;ADD AX, BX"
+                                aria-label="Assembly code editor"
+                            ></textarea>
+                        </div>
+
+                        <div class="editor-footer">
+                            <span id="lineCount">0 lines</span>
+                            <span>Assembly · UTF-8</span>
+                        </div>
+                    </div>
+
+                    <div class="info-card">
+                        <div class="info-header">
+                            <div class="info-icon">✦</div>
+                            <h3>Quick Guide</h3>
+                        </div>
+
+                        <p class="guide-description">
+                            Supported instruction set for the translator.
+                        </p>
+
+                        <div class="guide-group">
+                            <span>DATA TRANSFER</span>
+                            <div class="tag-list">
+                                <code>MOV</code>
+                            </div>
+                        </div>
+
+                        <div class="guide-group">
+                            <span>ARITHMETIC</span>
+                            <div class="tag-list">
+                                <code>ADD</code>
+                                <code>SUB</code>
+                                <code>MUL</code>
+                                <code>INC</code>
+                                <code>DEC</code>
+                            </div>
+                        </div>
+
+                        <div class="guide-group">
+                            <span>CONTROL FLOW</span>
+                            <div class="tag-list">
+                                <code>CMP</code>
+                                <code>JMP</code>
+                                <code>JE</code>
+                                <code>JNE</code>
+                                <code>JL</code>
+                                <code>JG</code>
+                                <code>JLE</code>
+                                <code>JGE</code>
+                            </div>
+                        </div>
+
+                        <div class="guide-group">
+                            <span>REGISTERS</span>
+                            <div class="tag-list">
+                                <code>AX</code>
+                                <code>BX</code>
+                                <code>CX</code>
+                                <code>DX</code>
+                            </div>
+                        </div>
+
+                        <div class="guide-note">
+                            <span>ⓘ</span>
+                            <p>Instructions are case-insensitive. Use commas
+                            between operands and semicolons for comments.</p>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
+            <!-- OUTPUT -->
+            <section class="results-section" id="resultsSection">
+
+                <div class="section-heading">
+                    <div>
+                        <h3>Translation Results</h3>
+                        <p>Outputs from each compiler phase</p>
+                    </div>
+                    <span class="not-connected" id="resultStatus">
+                        ENGINE NOT CONNECTED
+                    </span>
+                </div>
+
+                <div class="result-card">
+                    <div class="result-tabs">
+                        <button class="result-tab active" data-tab="tokens">
+                            Tokens
+                        </button>
+                        <button class="result-tab" data-tab="syntax">
+                            Syntax
+                        </button>
+                        <button class="result-tab" data-tab="tac">
+                            TAC
+                        </button>
+                        <button class="result-tab" data-tab="output">
+                            High-Level Code
+                        </button>
+                    </div>
+
+                    <div class="result-content" id="resultContent">
+                        <div class="empty-state">
+                            <div class="empty-icon">⌘</div>
+                            <h3>Ready for Translation</h3>
+                            <p>Your compiler results will appear here once
+                            the C++ engine is connected.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <footer class="main-footer">
+                <span>CodeFlow Studio · Compiler Construction</span>
+                <span>Built with C++ & Web Technologies</span>
+            </footer>
+
+        </section>
+    </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="script.js"></script>
+</body>
+</html>

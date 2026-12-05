@@ -1,0 +1,19 @@
+
+{
+  "name": "codeflow-compiler",
+  "version": "1.0.0",
+  "description": "CodeFlow - Assembly to High-Level Translator using Three Address Code",
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node server/server.js",
+    "test": "echo \"Compiler tests are maintained in the backend directory.\""
+  },
+  "keywords": [
+    "compiler-construction",
+    "assembly",
+    "three-address-code",
+    "cpp"
+  ],
+  "license": "ISC",
+  "type": "commonjs"
+}
