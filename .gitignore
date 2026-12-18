@@ -19,3 +19,25 @@ Thumbs.db
 
 # Vercel
 .vercel/
+
+.vercel
+
+# Local backups and temporary packages
+*.bak
+*.before-*
+*.pre-*
+*.zip
+*.tar.gz
+frontend_backup_before_fix/
+server_backup_before_fix/
+CodeFlow-MultiLanguage-Update/
+test-fenced.js
+test-pyramid.js
+INSTALL-GIT-BASH.txt
+INSTALL-NO-VIDEOS-ABOUT-UPDATE.txt
+REFRESH-INSTALL.txt
+REMOVE-VIDEOS-ONLY.txt
+language-analyzer-code.txt
+server-code.txt
+translator-code.txt
+server/compiler-pipeline.tokens-backup.js

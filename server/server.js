@@ -3,6 +3,15 @@ const http = require("http");
 const fs = require("fs");
 const path = require("path");
 const { spawn } = require("child_process");
+const { analyzeLanguage, LANGUAGE_CONFIG } = require("./language-analyzer");
+const { compileLanguage } = require("./compiler-pipeline");
+const { runLanguage } = require("./language-runners");
+
+require("dotenv").config({
+    path: path.resolve(__dirname, "..", ".env")
+});
+
+const { handleAIChat } = require("./ai-assistant");
 
 const ROOT = path.resolve(__dirname, "..");
 const FRONTEND = path.join(ROOT, "frontend");
@@ -14,7 +23,7 @@ const COMPILER = path.join(
 );
 
 const PORT = Number(process.env.PORT) || 3000;
-const MAX_BODY_SIZE = 1024 * 1024;
+const MAX_BODY_SIZE = 10 * 1024 * 1024;
 const COMPILER_TIMEOUT = 15000;
 
 const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || "*";
@@ -24,6 +33,9 @@ const mimeTypes = {
     ".css": "text/css; charset=utf-8",
     ".js": "application/javascript; charset=utf-8",
     ".json": "application/json; charset=utf-8",
+    ".webmanifest": "application/manifest+json; charset=utf-8",
+    ".svg": "image/svg+xml",
+    ".png": "image/png",
     ".ico": "image/x-icon"
 };
 
@@ -259,11 +271,111 @@ const server = http.createServer((req, res) => {
             status: "online",
             application: "CodeFlow",
             engine: "C++",
-            compiler: fs.existsSync(COMPILER)
-                ? "available"
-                : "missing"
+            compiler: fs.existsSync(COMPILER) ? "available" : "missing",
+            languageAnalyzer: "available",
+            supportedLanguages: Object.keys(LANGUAGE_CONFIG)
         });
 
+        return;
+    }
+
+    // --------------------------------
+    // --------------------------------
+    // CODEFLOW AI ASSISTANT
+    // --------------------------------
+
+    if (req.method === "POST" && pathname === "/api/ai-chat") {
+        handleAIChat(req, res, sendJSON);
+        return;
+    }
+
+    // HIGH-LEVEL LANGUAGE ANALYSIS
+    // --------------------------------
+
+    if (req.method === "POST" && pathname === "/api/analyze") {
+        let body = "";
+        let tooLarge = false;
+
+        req.on("data", chunk => {
+            if (tooLarge) return;
+            body += chunk;
+            if (Buffer.byteLength(body) > MAX_BODY_SIZE) {
+                tooLarge = true;
+                sendJSON(res, 413, { error: "Request body is too large." });
+                req.resume();
+            }
+        });
+
+        req.on("end", async () => {
+            if (tooLarge) return;
+            let data;
+            try {
+                data = JSON.parse(body);
+            } catch {
+                sendJSON(res, 400, { error: "Request must contain valid JSON." });
+                return;
+            }
+
+            if (!data || typeof data.code !== "string" || !data.code.trim()) {
+                sendJSON(res, 400, { error: "Please provide non-empty source code." });
+                return;
+            }
+            if (!Object.prototype.hasOwnProperty.call(LANGUAGE_CONFIG, data.language)) {
+                sendJSON(res, 400, { error: "Unsupported language selection." });
+                return;
+            }
+
+           
+try {
+    // Native compiler remains authoritative for compilation and execution.
+    const lexicalResult = analyzeLanguage(data.language, data.code);
+    const nativeResult = await runLanguage(data.language, data.code);
+
+    // Additional educational compiler pipeline for the supported grammar.
+    const pipelineResult = compileLanguage(data.language, data.code);
+
+    const finalResult = {
+        ...nativeResult,
+        language: data.language,
+        languageName: lexicalResult.languageName,
+        lexical: {
+            available: true,
+            tokenCount: lexicalResult.tokens.length
+        },
+        tokens: lexicalResult.tokens,
+
+        // Native compiler diagnostics remain authoritative.
+        syntax: nativeResult.syntax,
+
+        // Shared compiler phases are reported separately.
+        pipeline: {
+            success: pipelineResult.success,
+            syntax: pipelineResult.syntax,
+            notice: pipelineResult.notice
+        },
+        semantic: pipelineResult.semantic,
+        tac: pipelineResult.tac,
+        output: pipelineResult.output,
+
+        notice: "Native toolchain handles compilation and execution. CodeFlow's educational parser, semantic checks and intermediate-code generator support a defined language subset."
+    };
+
+    sendJSON(res, 200, finalResult);
+
+} catch (error) {
+    console.error("Language analysis error:", error);
+
+    sendJSON(res, 500, {
+        error: "Language analysis failed.",
+        details: error.message
+    });
+}
+
+        });
+
+        req.on("error", error => {
+            if (!res.writableEnded) sendJSON(res, 400, { error: "Unable to read request body.", details: error.message });
+        });
         return;
     }
 

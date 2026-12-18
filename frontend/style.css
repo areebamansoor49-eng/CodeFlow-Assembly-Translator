@@ -742,3 +742,85 @@ textarea:focus-visible,
         transition-duration: 0.01ms !important;
     }
 }
+
+/* Multi-language workspace controls */
+.language-picker-label {
+    align-self: center;
+    color: #6f8677;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .5px;
+}
+.language-select {
+    min-width: 125px;
+    padding: 9px 30px 9px 11px;
+    border: 1px solid var(--mint-border);
+    border-radius: 7px;
+    background: #fff;
+    color: var(--forest);
+    font: 700 11px "DM Sans", sans-serif;
+    outline: none;
+}
+.language-select:focus { border-color: var(--emerald); box-shadow: 0 0 0 3px #239b621a; }
+
+/* Source overlay makes a complete diagnostic line visibly red. */
+.editor-body { align-items: stretch; }
+.editor-surface {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    min-height: 270px;
+    overflow: hidden;
+    background: #fff;
+}
+#codeHighlight {
+    position: absolute;
+    z-index: 0;
+    inset: 0;
+    margin: 0;
+    padding: 0 17px;
+    border: 0;
+    color: #275b3d;
+    background: transparent;
+    font: 12px/1.9 "JetBrains Mono", monospace;
+    white-space: pre;
+    tab-size: 4;
+    pointer-events: none;
+    min-width: max-content;
+}
+.editor-line { display: block; min-height: 1.9em; width: max-content; min-width: 100%; }
+.editor-line.error-line-highlight {
+    color: #9e2424;
+    background: #ffe0dc;
+    box-shadow: inset 3px 0 0 #d93636;
+}
+#codeEditor {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    min-height: 270px;
+    margin: 0;
+    padding: 0 17px;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    background: transparent;
+    caret-color: #19794e;
+    font: 12px/1.9 "JetBrains Mono", monospace;
+    white-space: pre;
+    overflow: auto;
+    resize: vertical;
+    tab-size: 4;
+}
+#codeEditor::placeholder { color: #bdcabe; -webkit-text-fill-color: #bdcabe; }
+#codeEditor::selection { background: #c9efd7; color: transparent; -webkit-text-fill-color: transparent; }
+
+@media (max-width: 760px) {
+    .editor-actions { align-items: center; }
+    .language-picker-label { display: none; }
+    .language-select { min-width: 110px; }
+    .editor-surface { min-height: 230px; }
+    #codeEditor { min-height: 230px; font-size: 11px; }
+    #codeHighlight { font-size: 11px; }
+}
