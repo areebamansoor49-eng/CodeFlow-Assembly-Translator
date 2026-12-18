@@ -1,4 +1,4 @@
-const CACHE_NAME = "codeflow-pwa-v2";
+const CACHE_NAME = "codeflow-pwa-v3";
 
 const ASSETS = [
   "/",
