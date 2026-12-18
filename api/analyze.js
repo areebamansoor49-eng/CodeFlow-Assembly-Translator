@@ -1,6 +1,16 @@
 const { analyzeLanguage, LANGUAGE_CONFIG } = require("../server/language-analyzer");
 const { compileLanguage } = require("../server/compiler-pipeline");
 
+const LANGUAGE_ALIASES = {
+    "C": "c",
+    "C++": "cpp",
+    "C#": "csharp",
+    "Java": "java",
+    "JavaScript": "javascript",
+    "TypeScript": "typescript",
+    "Python": "python"
+};
+
 module.exports = (req, res) => {
     const send = (status, data) => {
         res.statusCode = status;
@@ -21,12 +31,18 @@ module.exports = (req, res) => {
             return send(400, { error: "Please provide non-empty source code." });
         }
 
-        if (!Object.prototype.hasOwnProperty.call(LANGUAGE_CONFIG, data.language)) {
-            return send(400, { error: "Unsupported language selection." });
+        const language = LANGUAGE_ALIASES[data.language] || data.language;
+
+        if (!Object.prototype.hasOwnProperty.call(LANGUAGE_CONFIG, language)) {
+            return send(400, {
+                error: "Unsupported language selection.",
+                received: data.language,
+                supportedLanguages: Object.keys(LANGUAGE_CONFIG)
+            });
         }
 
-        const lexical = analyzeLanguage(data.language, data.code);
-        const result = compileLanguage(data.language, data.code);
+        const lexical = analyzeLanguage(language, data.code);
+        const result = compileLanguage(language, data.code);
 
         return send(200, {
             ...result,
