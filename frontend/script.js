@@ -12,6 +12,14 @@ const resultStatus = document.getElementById("resultStatus");
 const pipelineStatus = document.querySelector(".pipeline-status");
 const languageSelect = document.getElementById("languageSelect");
 const API_BASE_URL = (window.CODEFLOW_API_BASE || "").replace(/\/+$/, "");
+let assemblyModulePromise;
+async function getAssemblyModule() {
+    if (!assemblyModulePromise) {
+        if (typeof window.CodeFlowModule !== "function") throw new Error("WASM loader missing");
+        assemblyModulePromise = window.CodeFlowModule();
+    }
+    return assemblyModulePromise;
+}
 
 const languages = {
     assembly: {
@@ -114,7 +122,7 @@ function updateEditorInfo() {
 
 function setEngineStatus(online) {
     engineOnline = online;
-    engineStatus.textContent = online ? "Assembly C++ engine connected · analyzers online" : "Assembly C++ engine offline · analyzers online";
+    engineStatus.textContent = online ? "Assembly WebAssembly engine connected · analyzers online" : "Assembly WebAssembly engine offline · analyzers online";
     resultStatus.textContent = online ? "ASSEMBLY ENGINE READY" : "LANGUAGE ANALYZER READY";
     resultStatus.className = online ? "engine-badge online" : "engine-badge offline";
     pipelineStatus.textContent = online ? "ANALYSIS READY" : "ASSEMBLY ENGINE OFFLINE";
@@ -123,12 +131,10 @@ function setEngineStatus(online) {
 
 async function checkEngine() {
     try {
-        const response = await fetch(`${API_BASE_URL}/api/health`, { cache: "no-store" });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const data = await response.json();
-        setEngineStatus(data.status === "online" && data.application === "CodeFlow" && data.compiler === "available");
+        await getAssemblyModule();
+        setEngineStatus(true);
     } catch (error) {
-        console.warn("CodeFlow health check:", error);
+        console.warn("CodeFlow WebAssembly:", error);
         setEngineStatus(false);
     }
 }
@@ -430,7 +436,13 @@ function updatePipeline(status) { pipelineStatus.textContent = status; }
 async function analyzeCode() {
     const source = editor.value.trim();
     if (!source) { showToast("Please enter source code first."); editor.focus(); return; }
-    if (currentLanguage === "assembly" && !engineOnline) { await checkEngine(); if (!engineOnline) showToast("Assembly engine is not responding. Check that the C++ compiler executable is present, then retry."); }
+    if (currentLanguage === "assembly" && !engineOnline) {
+        await checkEngine();
+        if (!engineOnline) {
+            showToast("Assembly WebAssembly engine could not be loaded.");
+            return;
+        }
+    }
 
     translateBtn.disabled = true;
     translateBtn.innerHTML = "<span>◌</span> Processing...";
@@ -441,12 +453,21 @@ async function analyzeCode() {
 
     try {
         const isAssembly = currentLanguage === "assembly";
-        const response = await fetch(`${API_BASE_URL}${isAssembly ? "/api/translate" : "/api/analyze"}`, {
-            method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(isAssembly ? { code: source } : { language: currentLanguage, code: source })
-        });
-        const data = await response.json();
-        if (!response.ok || data.error) throw new Error(data.error || "Analysis request failed.");
+        let data;
+        if (isAssembly) {
+            const module = await getAssemblyModule();
+            const raw = module.ccall("translateAssembly", "string", ["string"], [source]);
+            data = JSON.parse(raw);
+            if (data.error) throw new Error(data.error);
+        } else {
+            const response = await fetch(`${API_BASE_URL}/api/analyze`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ language: currentLanguage, code: source })
+            });
+            data = await response.json();
+            if (!response.ok || data.error) throw new Error(data.error || "Analysis request failed.");
+        }
         currentResults = data;
         const success = isAssembly
             ? Boolean(data.success && data.syntax?.valid && data.tac?.valid && data.output?.valid)

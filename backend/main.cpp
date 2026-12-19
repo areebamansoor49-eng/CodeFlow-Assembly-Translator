@@ -8,7 +8,7 @@
 #include <sstream>
 #include <string>
 #include <iomanip>
-
+#include <set>
 using namespace std;
 
 // Safely escape strings for JSON output.
@@ -168,7 +168,61 @@ int main() {
         printSyntaxErrors(parseResult.errors);
 
         cout << "}";
+                 // PHASE 4: SEMANTIC ANALYSIS
+        set<string> seenSymbols;
+        vector<pair<string, string>> symbols;
+        vector<string> semanticErrors;
 
+        for (const Token& token : tokens) {
+            if (token.type == TokenType::REGISTER) {
+                if (seenSymbols.insert(token.lexeme).second) {
+                    symbols.push_back({token.lexeme, "Register"});
+                }
+            }
+
+            if (token.type == TokenType::LABEL &&
+                !token.lexeme.empty() &&
+                token.lexeme.back() == ':') {
+
+                string label = token.lexeme.substr(
+                    0, token.lexeme.size() - 1
+                );
+
+                if (seenSymbols.insert(label).second) {
+                    symbols.push_back({label, "Label"});
+                }
+            }
+        }
+
+        for (const SyntaxError& error : parseResult.errors) {
+            if (error.message.find("Duplicate label:") == 0 ||
+                error.message.find("Undefined label:") == 0) {
+                semanticErrors.push_back(error.message);
+            }
+        }
+
+        cout << ",\"semantic\":{";
+        cout << "\"valid\":" << (semanticErrors.empty() ? "true" : "false");
+
+        cout << ",\"symbols\":[";
+        for (size_t i = 0; i < symbols.size(); i++) {
+            if (i) cout << ",";
+            cout << "{\"name\":";
+            printJsonString(symbols[i].first);
+            cout << ",\"dataType\":";
+            printJsonString(symbols[i].second);
+            cout << "}";
+        }
+        cout << "],\"errors\":[";
+
+        for (size_t i = 0; i < semanticErrors.size(); i++) {
+            if (i) cout << ",";
+            cout << "{\"message\":";
+            printJsonString(semanticErrors[i]);
+            cout << "}";
+        }
+
+        cout << "]}";
         // TAC RESULT
         cout << ",\"tac\":{";
 
